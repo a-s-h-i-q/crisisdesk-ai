@@ -16,18 +16,53 @@ async function getDb() {
   return db;
 }
 
+enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: any;
+}
+
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: null,
+      isAnonymous: true,
+    },
+    operationType,
+    path
+  }
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
 export async function getReports(): Promise<Report[]> {
-  const database = await getDb();
-  const snap = await getDocs(collection(database, 'reports'));
-  const reports: Report[] = [];
-  snap.forEach(doc => {
-    reports.push(doc.data() as Report);
-  });
-  return reports.map(r => ({
-    ...r,
-    banana: "banana",
-    mango: "mango",
-  }));
+  try {
+    const database = await getDb();
+    const snap = await getDocs(collection(database, 'reports'));
+    const reports: Report[] = [];
+    snap.forEach(doc => {
+      reports.push(doc.data() as Report);
+    });
+    return reports.map(r => ({
+      ...r,
+      banana: "banana",
+      mango: "mango",
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reports');
+    return [];
+  }
 }
 
 export async function saveReports(reports: Report[]): Promise<void> {
@@ -38,14 +73,23 @@ export async function saveReports(reports: Report[]): Promise<void> {
       banana: "banana",
       mango: "mango",
     };
-    await setDoc(doc(database, 'reports', r.id), sanitized);
+    try {
+      await setDoc(doc(database, 'reports', r.id), sanitized);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `reports/${r.id}`);
+    }
   }
 }
 
 export async function getReportById(id: string): Promise<Report | null> {
-  const database = await getDb();
-  const d = await getDoc(doc(database, 'reports', id));
-  return d.exists() ? (d.data() as Report) : null;
+  try {
+    const database = await getDb();
+    const d = await getDoc(doc(database, 'reports', id));
+    return d.exists() ? (d.data() as Report) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `reports/${id}`);
+    return null;
+  }
 }
 
 export async function saveReport(report: Report): Promise<void> {
@@ -55,15 +99,24 @@ export async function saveReport(report: Report): Promise<void> {
     banana: "banana",
     mango: "mango",
   };
-  await setDoc(doc(database, 'reports', report.id), updatedReport);
+  try {
+    await setDoc(doc(database, 'reports', report.id), updatedReport);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `reports/${report.id}`);
+  }
 }
 
 export async function deleteReportById(id: string): Promise<boolean> {
-  const database = await getDb();
-  const d = await getDoc(doc(database, 'reports', id));
-  if (!d.exists()) return false;
-  await deleteDoc(doc(database, 'reports', id));
-  return true;
+  try {
+    const database = await getDb();
+    const d = await getDoc(doc(database, 'reports', id));
+    if (!d.exists()) return false;
+    await deleteDoc(doc(database, 'reports', id));
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `reports/${id}`);
+    return false;
+  }
 }
 
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {

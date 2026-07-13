@@ -1,8 +1,36 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReport(data) {
+      let hasRequired = data.keys().hasAll(['id', 'location', 'description', 'language', 'category', 'urgency', 'summary', 'suggestedAction', 'confidence', 'possibleDuplicate', 'status', 'createdAt', 'updatedAt']);
+      let idValid = data.id is string && data.id.size() <= 128;
+      let locValid = data.location is string && data.location.size() <= 500;
+      let descValid = data.description is string && data.description.size() <= 10000;
+      let statusValid = data.status in ['pending', 'in_review', 'assigned', 'resolved', 'rejected'];
+      return hasRequired && idValid && locValid && descValid && statusValid;
+    }
+
     match /reports/{reportId} {
-      allow read, write: if true;
+      // The REST API performs anonymous reads to support the admin endpoints and listing
+      allow read: if true;
+      
+      // The REST API performs anonymous writes to create reports
+      allow create: if isValidId(reportId) && isValidReport(request.resource.data);
+      
+      // The REST API updates reports (admin status updates)
+      allow update: if isValidId(reportId) && isValidReport(request.resource.data);
+      
+      // The REST API deletes reports
+      allow delete: if isValidId(reportId);
     }
   }
 }

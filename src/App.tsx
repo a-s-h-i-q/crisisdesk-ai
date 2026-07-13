@@ -85,7 +85,7 @@ const TEST_TEMPLATES = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<"dashboard" | "submit" | "copilot" | "playground" | "docs" | "settings">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "submit" | "playground" | "docs" | "settings">("dashboard");
   const [reports, setReports] = useState<Report[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -124,11 +124,6 @@ export default function App() {
   const [imageAnalysisResult, setImageAnalysisResult] = useState<string | null>(null);
   const [videoAnalysisResult, setVideoAnalysisResult] = useState<string | null>(null);
 
-  // AI Copilot States
-  const [copilotQuery, setCopilotQuery] = useState("");
-  const [copilotTaskType, setCopilotTaskType] = useState<"draft_broadcast" | "synthesize_action" | "custom">("draft_broadcast");
-  const [copilotOutput, setCopilotOutput] = useState("");
-  const [isCopilotLoading, setIsCopilotLoading] = useState(false);
 
   const [mapsQuery, setMapsQuery] = useState("Find nearest hospitals and police stations near Sylhet Bondor Bazar");
   const [isMapsLoading, setIsMapsLoading] = useState(false);
@@ -277,9 +272,6 @@ export default function App() {
             }
             return "submit";
           });
-        } else if (key === 'a') {
-          e.preventDefault();
-          setActiveTab("copilot");
         }
       }
     };
@@ -487,35 +479,6 @@ export default function App() {
     }
   };
 
-  // Run Copilot assist
-  const runCopilotAssist = async () => {
-    if (!copilotQuery.trim()) {
-      alert("Please enter a copilot prompt.");
-      return;
-    }
-    setIsCopilotLoading(true);
-    try {
-      const res = await fetch("/api/copilot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: copilotQuery,
-          taskType: copilotTaskType,
-          reportContext: selectedReport
-        })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setCopilotOutput(data.text);
-      } else {
-        alert(data.message || "Copilot run failed.");
-      }
-    } catch (err) {
-      console.error("Copilot error:", err);
-    } finally {
-      setIsCopilotLoading(false);
-    }
-  };
 
   // Run Maps Grounding query
   const runMapsGrounding = async () => {
@@ -856,16 +819,6 @@ export default function App() {
             <PlusCircle className="w-3.5 h-3.5 text-green-400" />
             <span>Submit Incident</span>
             <kbd className="text-[9px] bg-zinc-800/80 text-zinc-500 px-1 py-0.5 rounded border border-zinc-700/40 font-mono hidden xl:inline-block">Ctrl+S</kbd>
-          </button>
-          <button
-            onClick={() => setActiveTab("copilot")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-              activeTab === "copilot" ? "bg-zinc-850 text-zinc-100 border border-zinc-700/80" : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-            <span>AI Copilot</span>
-            <kbd className="text-[9px] bg-zinc-800/80 text-zinc-500 px-1 py-0.5 rounded border border-zinc-700/40 font-mono hidden xl:inline-block">Ctrl+A</kbd>
           </button>
           <button
             onClick={() => setActiveTab("playground")}
@@ -1731,281 +1684,6 @@ export default function App() {
             </motion.div>
           )}
 
-          {/* TAB: AI COPILOT & GEOLOCATION HUB */}
-          {activeTab === "copilot" && (
-            <motion.div
-              key="copilot"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-6"
-            >
-              {/* Copilot Header */}
-              <div className="bg-gradient-to-r from-purple-950/40 to-blue-950/30 border border-purple-900/30 rounded-xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-8 opacity-10">
-                  <Sparkles className="w-40 h-40 text-purple-400" />
-                </div>
-                <div className="max-w-3xl space-y-2 relative z-10">
-                  <span className="px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-400 text-[10px] font-mono font-bold uppercase tracking-wider border border-purple-500/20">
-                    CrisisDesk AI Operations Hub
-                  </span>
-                  <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-purple-400 animate-pulse" />
-                    Emergency Command & Geolocation Copilot
-                  </h2>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    Harness the power of real-time Google Maps Grounding and low-latency Gemini LLM processing to identify nearby assets, plan routes, and instantly draft broadcast alerts for first responders and public warning networks.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                {/* Panel 1: Google Maps Grounding */}
-                <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-6 flex flex-col gap-5">
-                  <div className="space-y-1">
-                    <h3 className="text-xs font-semibold text-zinc-100 flex items-center gap-2 font-mono uppercase tracking-wider">
-                      <Map className="w-4 h-4 text-blue-400" />
-                      Google Maps Geolocation Grounding
-                    </h3>
-                    <p className="text-[11px] text-zinc-500">
-                      Query real-world locations, emergency coordinates, hospitals, and relief routes in Bangladesh using live Google Maps lookup.
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="Search nearby emergency resources... e.g. Find fire service close to Kapria Store, Sylhet Bondor Bazar"
-                        value={mapsQuery}
-                        onChange={(e) => setMapsQuery(e.target.value)}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-4 pr-10 py-2.5 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-zinc-200 placeholder-zinc-700 transition-all"
-                      />
-                      <button
-                        onClick={runMapsGrounding}
-                        disabled={isMapsLoading}
-                        className="absolute right-2 top-1.5 p-1 text-blue-400 hover:text-blue-300 transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        {isMapsLoading ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Search className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Predefined groundings */}
-                    <div className="space-y-1.5">
-                      <span className="text-[9px] uppercase tracking-widest font-mono text-zinc-500 font-bold">Quick Templates</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          "Hospitals near Sylhet Bondor Bazar",
-                          "Fire stations close to Savar, Dhaka",
-                          "Chittagong central disaster response offices",
-                          "Nearest water supply sources near Uttara sector 4"
-                        ].map((q, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => setMapsQuery(q)}
-                            className="bg-zinc-950 hover:bg-zinc-900 border border-zinc-850 hover:border-zinc-700 px-2.5 py-1 rounded-md text-[10px] text-zinc-400 transition-all cursor-pointer font-mono"
-                          >
-                            {q}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Grounding Output */}
-                  <div className="flex-1 min-h-[250px] bg-zinc-950/70 border border-zinc-850 rounded-xl p-4.5 flex flex-col justify-between">
-                    <div className="space-y-4">
-                      <span className="text-[9px] uppercase tracking-widest font-mono text-blue-400 font-bold block">
-                        📍 Real-time Grounding Search Results
-                      </span>
-                      {isMapsLoading ? (
-                        <div className="py-12 text-center flex flex-col items-center gap-3">
-                          <RefreshCw className="w-6 h-6 text-blue-400 animate-spin" />
-                          <span className="text-xs text-zinc-500 font-mono">Querying Google Maps Platform & Grounding...</span>
-                        </div>
-                      ) : mapsOutput ? (
-                        <div className="text-xs text-zinc-300 leading-relaxed space-y-3 font-mono max-h-[300px] overflow-y-auto pr-2">
-                          <p className="whitespace-pre-wrap">{mapsOutput}</p>
-                          {mapsChunks && mapsChunks.length > 0 && (
-                            <div className="mt-4 pt-3 border-t border-zinc-800 space-y-2 animate-fadeIn">
-                              <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Grounding Search Metadata Checkpoint</span>
-                              <div className="grid grid-cols-1 gap-2">
-                                {mapsChunks.map((chunk, cidx) => (
-                                  <div key={cidx} className="bg-zinc-900 border border-zinc-850 rounded p-2 text-[10px] text-zinc-400 flex items-start gap-2">
-                                    <MapPin className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
-                                    <div>
-                                      <p className="font-semibold text-zinc-300">{chunk.title || "Location Point"}</p>
-                                      {chunk.uri && (
-                                        <a href={chunk.uri} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline break-all block mt-0.5">
-                                          {chunk.uri}
-                                        </a>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="py-12 text-center text-zinc-650 flex flex-col items-center justify-center gap-2">
-                          <Compass className="w-8 h-8 text-zinc-800" />
-                          <p className="text-xs max-w-xs">No active lookup run. Search nearby facilities above to load dynamic location maps data.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Panel 2: AI Action Draft & Broadcast */}
-                <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-6 flex flex-col gap-5">
-                  <div className="space-y-1">
-                    <h3 className="text-xs font-semibold text-zinc-100 flex items-center gap-2 font-mono uppercase tracking-wider">
-                      <Brain className="w-4 h-4 text-purple-400" />
-                      Incident Broadcast & Synthesis Copilot
-                    </h3>
-                    <p className="text-[11px] text-zinc-500">
-                      Draft public warnings, evacuations guidelines, and rescue briefs using dedicated Fast and Complex reasoning.
-                    </p>
-                  </div>
-
-                  {/* Selection Mode */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button
-                      onClick={() => setCopilotTaskType("draft_broadcast")}
-                      className={`p-2.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col gap-1 ${
-                        copilotTaskType === "draft_broadcast"
-                          ? "bg-purple-950/20 border-purple-500/40 text-purple-300"
-                          : "bg-zinc-950 border-zinc-850 text-zinc-500 hover:text-zinc-300"
-                      }`}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Fast Broadcast</span>
-                      <span className="text-[9px] text-zinc-500">Fast Mode: 3.1-flash-lite</span>
-                    </button>
-                    <button
-                      onClick={() => setCopilotTaskType("synthesize_action")}
-                      className={`p-2.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col gap-1 ${
-                        copilotTaskType === "synthesize_action"
-                          ? "bg-purple-950/20 border-purple-500/40 text-purple-300"
-                          : "bg-zinc-950 border-zinc-850 text-zinc-500 hover:text-zinc-300"
-                      }`}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Incident Strategy</span>
-                      <span className="text-[9px] text-zinc-500">Complex Mode: 3.1-pro</span>
-                    </button>
-                    <button
-                      onClick={() => setCopilotTaskType("custom")}
-                      className={`p-2.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col gap-1 ${
-                        copilotTaskType === "custom"
-                          ? "bg-purple-950/20 border-purple-500/40 text-purple-300"
-                          : "bg-zinc-950 border-zinc-850 text-zinc-500 hover:text-zinc-300"
-                      }`}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Custom Assist</span>
-                      <span className="text-[9px] text-zinc-500">Interactive Copilot Chat</span>
-                    </button>
-                  </div>
-
-                  {/* Context Selection details */}
-                  <div className="bg-zinc-950 p-3 rounded-lg border border-zinc-850 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[10px] text-zinc-400 font-mono">
-                        {selectedReport 
-                          ? `Context Active: #${selectedReport.id.slice(0,8)} - ${selectedReport.category.toUpperCase()}`
-                          : "No Incident Selected (using general emergency prompt)"}
-                      </span>
-                    </div>
-                    {selectedReport && (
-                      <span className="text-[9px] font-mono bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded text-blue-400">
-                        {selectedReport.urgency} Urgency
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <textarea
-                        rows={2}
-                        placeholder={
-                          copilotTaskType === "draft_broadcast"
-                            ? "e.g. Write a loudspeaker evacuation announcement for Kapria market fire..."
-                            : copilotTaskType === "synthesize_action"
-                            ? "e.g. Synthesize a 3-tier action response plan for medical triage..."
-                            : "e.g. Help me analyze what resources are needed for the current incident..."
-                        }
-                        value={copilotQuery}
-                        onChange={(e) => setCopilotQuery(e.target.value)}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none text-zinc-200 placeholder-zinc-700 transition-all resize-none"
-                      />
-                    </div>
-                    <button
-                      onClick={runCopilotAssist}
-                      disabled={isCopilotLoading || !copilotQuery.trim()}
-                      className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded-lg text-xs font-mono uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
-                    >
-                      {isCopilotLoading ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          Harnessing LLM Intelligence...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" />
-                          Draft Operations Strategy & Broadcast
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Copilot Response output */}
-                  <div className="flex-1 min-h-[200px] bg-zinc-950/70 border border-zinc-850 rounded-xl p-4.5 flex flex-col justify-between">
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[9px] uppercase tracking-widest font-mono text-purple-400 font-bold">
-                          📝 AI Copilot Command Output
-                        </span>
-                        {copilotOutput && (
-                          <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(copilotOutput);
-                              alert("AI Command Copilot output copied to clipboard!");
-                            }}
-                            className="text-[10px] text-zinc-500 hover:text-zinc-300 font-mono flex items-center gap-1 cursor-pointer"
-                          >
-                            <Copy className="w-3 h-3" />
-                            Copy
-                          </button>
-                        )}
-                      </div>
-
-                      {isCopilotLoading ? (
-                        <div className="py-12 text-center flex flex-col items-center gap-3">
-                          <RefreshCw className="w-6 h-6 text-purple-400 animate-spin" />
-                          <span className="text-xs text-zinc-500 font-mono">Running LLM Reasoning Pipeline...</span>
-                        </div>
-                      ) : copilotOutput ? (
-                        <div className="text-xs text-zinc-300 leading-relaxed font-mono whitespace-pre-wrap max-h-[250px] overflow-y-auto pr-2">
-                          {copilotOutput}
-                        </div>
-                      ) : (
-                        <div className="py-12 text-center text-zinc-650 flex flex-col items-center justify-center gap-2">
-                          <Brain className="w-8 h-8 text-zinc-800" />
-                          <p className="text-xs max-w-xs">No command output loaded. Write a custom query or select an incident from the dashboard to draft emergency warning templates.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </motion.div>
-          )}
 
           {/* TAB 3: INTERACTIVE PLAYGROUND TERMINAL */}
           {activeTab === "playground" && (
@@ -2538,7 +2216,6 @@ export default function App() {
               <span className="text-[11px]">Hotkeys:</span>
               <span className="flex items-center gap-1"><kbd className="bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 text-[10px]">Ctrl+D</kbd> Dashboard</span>
               <span className="flex items-center gap-1"><kbd className="bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 text-[10px]">Ctrl+S</kbd> Submit/Save</span>
-              <span className="flex items-center gap-1"><kbd className="bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 text-[10px]">Ctrl+A</kbd> AI Copilot</span>
             </div>
           </div>
           <span>Banana-Mango Compliance Audit Mode: Active</span>

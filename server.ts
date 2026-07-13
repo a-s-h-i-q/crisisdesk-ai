@@ -301,10 +301,8 @@ CRITICAL TONE & CONSTRAINTS:
     const now = new Date().toISOString();
     const reportId = `report_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
-    const newReport: Report = {
+    const newReport: any = {
       id: reportId,
-      name: name ? String(name).trim() : undefined,
-      contact: contact ? String(contact).trim() : undefined,
       location: location.trim(),
       description: description.trim(),
       language: finalLanguage,
@@ -314,21 +312,24 @@ CRITICAL TONE & CONSTRAINTS:
       suggestedAction: aiParsed.suggestedAction || "Assess situation.",
       confidence: typeof aiParsed.confidence === "number" ? aiParsed.confidence : 0.85,
       possibleDuplicate: duplicateCheck.possibleDuplicate,
-      matchedReportId: duplicateCheck.matchedReportId,
+      matchedReportId: duplicateCheck.matchedReportId || "",
       status: ReportStatus.PENDING,
       createdAt: now,
       updatedAt: now,
     };
 
+    if (name) newReport.name = String(name).trim();
+    if (contact) newReport.contact = String(contact).trim();
+
     // If Bangla is detected or translations exist, we can store them in database too
     if (aiParsed.summary_bn) {
-      (newReport as any).summaryBn = aiParsed.summary_bn;
+      newReport.summaryBn = aiParsed.summary_bn;
     }
     if (aiParsed.suggestedAction_bn) {
-      (newReport as any).suggestedActionBn = aiParsed.suggestedAction_bn;
+      newReport.suggestedActionBn = aiParsed.suggestedAction_bn;
     }
 
-    await saveReport(newReport);
+    await saveReport(newReport as Report);
 
     return res.status(201).json(newReport);
   } catch (error: any) {
@@ -404,6 +405,23 @@ app.get("/api/reports", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve reports.",
+    });
+  }
+});
+
+/**
+ * 6. Analytics Summary
+ * GET /api/reports/stats/summary
+ */
+app.get("/api/reports/stats/summary", async (req, res) => {
+  try {
+    const summary = await getAnalyticsSummary();
+    return res.json(summary);
+  } catch (error) {
+    console.error("Failed to retrieve analytics:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load analytics summary.",
     });
   }
 });
@@ -499,23 +517,6 @@ app.delete("/api/reports/:id", adminAuth, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to delete report.",
-    });
-  }
-});
-
-/**
- * 6. Analytics Summary
- * GET /api/reports/stats/summary
- */
-app.get("/api/reports/stats/summary", async (req, res) => {
-  try {
-    const summary = await getAnalyticsSummary();
-    return res.json(summary);
-  } catch (error) {
-    console.error("Failed to retrieve analytics:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to load analytics summary.",
     });
   }
 });
@@ -619,60 +620,7 @@ app.post("/api/analyze-video", async (req, res) => {
   }
 });
 
-/**
- * 10. AI Copilot Assist API
- * POST /api/copilot
- */
-app.post("/api/copilot", async (req, res) => {
-  const { query, taskType, reportContext } = req.body;
-  if (!query) {
-    return res.status(400).json({ success: false, message: "Query prompt is required." });
-  }
-  if (!ai) {
-    return res.status(502).json({ success: false, message: "AI services are unavailable. Please configure GEMINI_API_KEY." });
-  }
 
-  try {
-    let modelToUse = "gemini-3.5-flash"; // default
-    let systemPrompt = "You are the CrisisDesk AI Command Copilot. Assist the operator.";
-
-    if (taskType === "draft_broadcast") {
-      modelToUse = "gemini-3.5-flash"; // fast
-      systemPrompt = "You are a crisis communications specialist. Draft a clear, concise public emergency broadcast announcement or SMS alert based on the provided query/context. Respond very quickly and directly, with ready-to-copy text.";
-    } else if (taskType === "synthesize_action") {
-      modelToUse = "gemini-3.5-flash"; // complex
-      systemPrompt = "You are an emergency management strategist. Generate a deep, high-reasoning disaster management action plan, including safety steps, evacuation guidelines, responder roles, and critical warnings.";
-    }
-
-    const contents: any[] = [];
-    if (reportContext) {
-      contents.push(`Selected Incident Context:
-ID: ${reportContext.id}
-Category: ${reportContext.category}
-Urgency: ${reportContext.urgency}
-Location: ${reportContext.location}
-Description: ${reportContext.description}
-AI Summary: ${reportContext.summary}
-AI Suggested Action: ${reportContext.suggestedAction}
-`);
-    }
-
-    contents.push(query);
-
-    const response = await ai.models.generateContent({
-      model: modelToUse,
-      contents,
-      config: {
-        systemInstruction: systemPrompt
-      }
-    });
-
-    return res.json({ text: response.text || "" });
-  } catch (error: any) {
-    console.error("Copilot error:", error);
-    return res.status(500).json({ success: false, message: error.message || "Failed to run Copilot task." });
-  }
-});
 
 /**
  * 11. Google Maps Grounding API

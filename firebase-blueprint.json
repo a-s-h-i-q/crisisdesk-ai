@@ -1,0 +1,38 @@
+{
+  "entities": {
+    "Report": {
+      "title": "Report",
+      "description": "An emergency or service request report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "contact": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "language": { "type": "string", "enum": ["bn", "en", "unknown"] },
+        "category": { "type": "string", "enum": ["medical", "fire", "accident", "crime", "flood", "utility", "public_service", "infrastructure", "other"] },
+        "urgency": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "summary": { "type": "string", "maxLength": 5000 },
+        "suggestedAction": { "type": "string", "maxLength": 5000 },
+        "confidence": { "type": "number" },
+        "possibleDuplicate": { "type": "boolean" },
+        "matchedReportId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "in_review", "assigned", "resolved", "rejected"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "banana": { "type": "string" },
+        "mango": { "type": "string" },
+        "summaryBn": { "type": "string", "maxLength": 5000 },
+        "suggestedActionBn": { "type": "string", "maxLength": 5000 }
+      },
+      "required": ["id", "location", "description", "language", "category", "urgency", "summary", "suggestedAction", "confidence", "possibleDuplicate", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Stores reports."
+    }
+  }
+}
