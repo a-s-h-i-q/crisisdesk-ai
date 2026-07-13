@@ -1,0 +1,21 @@
+[
+  {
+    "id": "report_1783881752093_968",
+    "location": "123 Main St",
+    "description": "A fire in a building",
+    "language": "en",
+    "category": "fire",
+    "urgency": "critical",
+    "summary": "A structure fire has been reported in a building at 123 Main St.",
+    "suggestedAction": "Dispatch fire department and emergency medical services immediately to the location, evacuate the building, and secure the perimeter.",
+    "confidence": 0.98,
+    "possibleDuplicate": false,
+    "matchedReportId": null,
+    "status": "pending",
+    "createdAt": "2026-07-12T18:42:32.093Z",
+    "updatedAt": "2026-07-12T18:42:32.093Z",
+    "summaryBn": "১২৩ মেইন স্ট্রিটের একটি ভবনে অগ্নিকাণ্ডের খবর পাওয়া গেছে।",
+    "banana": "banana",
+    "mango": "mango"
+  }
+]

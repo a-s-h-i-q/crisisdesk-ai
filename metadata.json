@@ -1,0 +1,6 @@
+{
+  "name": "CrisisDesk AI",
+  "description": "An intelligent AI-powered backend API for emergency and service request triage, classification, urgency scoring, duplicate detection, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
